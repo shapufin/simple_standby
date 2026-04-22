@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block title %}Live Rotation Board | Standby Flow{% endblock %}
+{% block page_title %}Current standby rotation{% endblock %}
+{% block page_subtitle %}View the active standby personnel schedule in real time.{% endblock %}
+
+{% block content %}
+<div class="row g-4" data-rotation-endpoint="{% url 'rotations:rotation-api' %}" data-rotation-shell="public">
+  <!-- Weekly Rotation Summary Card - Full Width -->
+  <div class="col-12">
+    <div class="card-shell p-4 rotation-summary-card">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-4">
+        <!-- Left: Title and Date -->
+        <div class="flex-grow-1">
+          <div class="eyebrow mb-1">Weekly rotation</div>
+          <h2 class="rotation-title mb-2" data-rotation-title>{{ rotation_payload.title }}</h2>
+          <div class="date-range-pill" data-rotation-dates>
+            {% if rotation_payload.start_date %}
+              <span class="date-icon">📅</span>
+              <span class="date-text">{{ rotation_payload.start_date }} – {{ rotation_payload.end_date }}</span>
+            {% else %}
+              <span class="date-text text-muted">No schedule published yet</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Right: Status and Count -->
+        <div class="d-flex align-items-center gap-3">
+          <div class="metric-card standalone">
+            <div class="metric-value" data-metric-total>{{ rotation_payload.metrics.total }}</div>
+            <div class="metric-label">On standby</div>
+          </div>
+          {% if rotation_payload.is_active %}
+          <span class="badge rounded-pill badge-success-subtle px-3 py-2 status-badge">Active</span>
+          {% else %}
+          <span class="badge rounded-pill badge-draft px-3 py-2 status-badge">Draft</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Personnel Table Card - Full Width -->
+  <div class="col-12">
+    <div class="card-shell p-4">
+      <!-- Table Header -->
+      <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap mb-4">
+        <div>
+          <div class="eyebrow">Personnel</div>
+          <h2 class="h4 mb-0 table-title">Standby coverage</h2>
+        </div>
+        <span class="badge rounded-pill badge-muted px-3 py-2" data-rotation-count>{{ rotation_payload.metrics.total }} people on duty</span>
+      </div>
+
+      <!-- Personnel Table with Primary/Backup Info -->
+      <div class="table-responsive rotation-table-wrap fullwidth">
+        <table class="table align-middle rotation-table rotation-table-wide mb-0">
+          <thead>
+            <tr>
+              <th class="col-person">Person</th>
+              <th class="col-tech">Technology</th>
+              <th class="col-primary">Primary Number</th>
+              <th class="col-backup">Backup Contact</th>
+            </tr>
+          </thead>
+          <tbody id="rotation-table-body">
+            {% for entry in entries %}
+            <tr class="personnel-row">
+              <td class="col-person">
+                <div class="person-info">
+                  <div class="person-name fw-semibold">{{ entry.name }}</div>
+                </div>
+              </td>
+              <td class="col-tech">
+                <span class="tech-badge">{{ entry.technology }}</span>
+              </td>
+              <td class="col-primary">
+                <span class="number-badge primary">{{ entry.primary_number }}</span>
+              </td>
+              <td class="col-backup">
+                <div class="backup-info">
+                  <div class="backup-name">{{ entry.backup_name }}</div>
+                  <div class="backup-number">{{ entry.backup_number }}</div>
+                </div>
+              </td>
+            </tr>
+            {% empty %}
+            <tr class="empty-state">
+              <td colspan="4">
+                <div class="empty-message">
+                  <div class="empty-icon">👥</div>
+                  <div>No personnel available for this rotation.</div>
+                  <div class="empty-hint">Staff can assign available personnel from the admin dashboard.</div>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

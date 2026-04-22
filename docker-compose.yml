@@ -1,0 +1,82 @@
+version: "3.8"
+
+services:
+  web:
+    build: .
+    container_name: standby-rotation-web
+    # Security: No host port binding by default, use nginx reverse proxy in production
+    # For direct access: uncomment below and remove nginx service
+    # ports:
+    #   - "127.0.0.1:8000:8000"
+    expose:
+      - "8000"
+    environment:
+      # SECURITY: DJANGO_SECRET_KEY must be set in .env file - no default!
+      # Generate: python -c "import secrets; print(secrets.token_urlsafe(50))"
+      - DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY}
+      - DJANGO_DEBUG=${DJANGO_DEBUG:-False}
+      - DJANGO_ALLOWED_HOSTS=${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      - DJANGO_DB_PATH=/app/data/db.sqlite3
+      # Security hardening options (enable via .env)
+      - DJANGO_SECURE_COOKIES=${DJANGO_SECURE_COOKIES:-0}
+      - DJANGO_SECURE_HSTS_SECONDS=${DJANGO_SECURE_HSTS_SECONDS:-0}
+      - DJANGO_CSRF_TRUSTED_ORIGINS=${DJANGO_CSRF_TRUSTED_ORIGINS:-}
+      # Admin user (change default password in production!)
+      - DJANGO_SUPERUSER_USERNAME=${DJANGO_SUPERUSER_USERNAME:-admin}
+      - DJANGO_SUPERUSER_PASSWORD=${DJANGO_SUPERUSER_PASSWORD:-changeme-immediately}
+      - DJANGO_SUPERUSER_EMAIL=${DJANGO_SUPERUSER_EMAIL:-admin@example.com}
+    volumes:
+      - ./data:/app/data
+      - staticfiles:/app/staticfiles
+    restart: unless-stopped
+    # Security: Read-only root filesystem where possible
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,size=100m
+    security_opt:
+      - no-new-privileges:true
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/rotation/current/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  # Nginx reverse proxy for production (recommended)
+  nginx:
+    image: nginx:alpine
+    container_name: standby-rotation-nginx
+    ports:
+      - "80:80"
+      # HTTPS (optional - requires cert files)
+      # - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - staticfiles:/app/staticfiles:ro
+      # SSL certificates (optional)
+      # - ./certs:/etc/nginx/certs:ro
+    depends_on:
+      - web
+    restart: unless-stopped
+    # Security hardening for nginx
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,size=50m
+      - /var/cache/nginx:noexec,nosuid,size=50m
+      - /var/run:noexec,nosuid,size=10m
+    security_opt:
+      - no-new-privileges:true
+    profiles:
+      - production
+
+volumes:
+  staticfiles:

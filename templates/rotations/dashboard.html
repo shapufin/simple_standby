@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard | Standby Flow{% endblock %}
+{% block page_title %}Admin standby dashboard{% endblock %}
+{% block page_subtitle %}Manage weekly rotation and personnel.{% endblock %}
+
+{% block content %}
+<form method="post" id="dashboard-form" class="vstack gap-4" data-dashboard-form data-rotation-endpoint="{% url 'rotations:rotation-api' %}" data-delete-endpoint="{% url 'rotations:delete-entry' 0 %}">
+  {% csrf_token %}
+  <div id="dashboard-feedback" aria-live="polite"></div>
+
+  <!-- Week Settings - Full Width -->
+  <div class="card-shell p-4">
+    <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap mb-4">
+      <div>
+        <div class="eyebrow mb-1">Configuration</div>
+        <h2 class="h4 mb-0">Week settings</h2>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary glow-button">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+          Save all changes
+        </button>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-12 col-md-6 col-lg-3">
+        <label class="form-label">Title</label>
+        {{ week_form.title }}
+        {{ week_form.title.errors }}
+      </div>
+      <div class="col-12 col-md-6 col-lg-3">
+        <label class="form-label">Start date</label>
+        {{ week_form.start_date }}
+        {{ week_form.start_date.errors }}
+      </div>
+      <div class="col-12 col-md-6 col-lg-3">
+        <label class="form-label">End date</label>
+        {{ week_form.end_date }}
+        {{ week_form.end_date.errors }}
+      </div>
+      <div class="col-12 col-md-6 col-lg-3">
+        <label class="form-label d-block mb-2">Status</label>
+        <div class="form-check form-switch">
+          {{ week_form.is_active }}
+          <label class="form-check-label">Active rotation</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Personnel Table - Full Width -->
+  <div class="card-shell p-0 overflow-hidden">
+    <div class="p-4 border-bottom border-secondary-subtle">
+      <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap">
+        <div>
+          <div class="eyebrow mb-1">Personnel</div>
+          <h2 class="h4 mb-0">Standby roster</h2>
+        </div>
+        <button type="button" class="btn btn-outline-light btn-sm" data-add-row>
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="me-1"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          Add person
+        </button>
+      </div>
+    </div>
+
+    {{ formset.management_form }}
+    <div class="table-responsive">
+      <table class="table align-middle admin-edit-table mb-0" id="admin-table">
+        <thead>
+          <tr>
+            <th class="col-order">#</th>
+            <th class="col-name">Name</th>
+            <th class="col-tech">Technology</th>
+            <th class="col-primary">Primary #</th>
+            <th class="col-backup-name">Backup Name</th>
+            <th class="col-backup-num">Backup #</th>
+            <th class="col-available">Available</th>
+            <th class="col-delete">Delete</th>
+          </tr>
+        </thead>
+        <tbody id="dashboard-table-body" data-formset-body>
+          {% for form in formset.forms %}
+          <tr class="form-row" data-row-id="{{ form.instance.id|default:'new' }}">
+            {{ form.id }}
+            <td class="col-order">{{ form.order }}</td>
+            <td class="col-name">{{ form.name }}</td>
+            <td class="col-tech">{{ form.technology }}</td>
+            <td class="col-primary">{{ form.primary_number }}</td>
+            <td class="col-backup-name">{{ form.backup_name }}</td>
+            <td class="col-backup-num">{{ form.backup_number }}</td>
+            <td class="col-available">
+              <label class="checkbox-target">
+                {{ form.is_available }}
+              </label>
+            </td>
+            <td class="col-delete">
+              <button type="button" class="delete-btn" data-delete-row title="Delete row">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+              </button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <template id="empty-form-template">
+      <tr class="form-row" data-row-id="new">
+        <td class="col-order"><input type="number" name="entries-__prefix__-order" class="form-control form-control-sm" min="1" placeholder="#"></td>
+        <td class="col-name"><input type="text" name="entries-__prefix__-name" class="form-control form-control-sm" placeholder="Name"></td>
+        <td class="col-tech"><input type="text" name="entries-__prefix__-technology" class="form-control form-control-sm" placeholder="Technology"></td>
+        <td class="col-primary"><input type="text" name="entries-__prefix__-primary_number" class="form-control form-control-sm" placeholder="Primary #"></td>
+        <td class="col-backup-name"><input type="text" name="entries-__prefix__-backup_name" class="form-control form-control-sm" placeholder="Backup name"></td>
+        <td class="col-backup-num"><input type="text" name="entries-__prefix__-backup_number" class="form-control form-control-sm" placeholder="Backup #"></td>
+        <td class="col-available">
+          <label class="checkbox-target">
+            <input type="checkbox" name="entries-__prefix__-is_available" class="form-check-input" checked>
+          </label>
+        </td>
+        <td class="col-delete">
+          <button type="button" class="delete-btn" data-delete-row title="Delete row">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+          </button>
+        </td>
+      </tr>
+    </template>
+  </div>
+
+  <!-- Live Preview - Card Grid Design -->
+  <div class="card-shell p-4" data-rotation-shell="dashboard" data-rotation-endpoint="{% url 'rotations:rotation-api' %}">
+    <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap mb-4">
+      <div>
+        <div class="eyebrow mb-1">Live preview</div>
+        <h2 class="h4 mb-0">Client view</h2>
+      </div>
+      <div class="d-flex align-items-center gap-3">
+        <div class="stat-pill">
+          <span class="stat-value" data-metric-total>{{ rotation_payload.metrics.total }}</span>
+          <span class="stat-label">Total</span>
+        </div>
+        <span class="badge rounded-pill badge-success-subtle px-3 py-2">Active</span>
+      </div>
+    </div>
+
+    <!-- Personnel Card Grid -->
+    <div class="personnel-grid" data-live-preview data-preview-list>
+      {% for entry in entries %}
+      <div class="person-card">
+        <div class="person-card-header">
+          <div class="person-avatar">{{ entry.name|first|upper }}</div>
+          <div class="person-info-compact">
+            <div class="person-name">{{ entry.name }}</div>
+            <div class="person-tech">{{ entry.technology }}</div>
+          </div>
+        </div>
+        <div class="person-card-body">
+          <div class="contact-row">
+            <span class="contact-label">Primary</span>
+            <span class="contact-value primary">{{ entry.primary_number }}</span>
+          </div>
+          <div class="contact-row">
+            <span class="contact-label">Backup</span>
+            <div class="contact-value">
+              <span class="backup-name">{{ entry.backup_name }}</span>
+              <span class="backup-num">{{ entry.backup_number }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="small text-secondary mt-3">Last updated: <span data-rotation-updated>{{ rotation_payload.updated_at }}</span></div>
+  </div>
+</form>
+{% endblock %}
