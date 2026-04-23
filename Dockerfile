@@ -41,51 +41,9 @@ RUN python manage.py collectstatic --noinput
 # Re-set permissions after static collection
 RUN chown -R appuser:appgroup /app/staticfiles /app/data
 
-# Create entrypoint script with security checks
-RUN echo '#!/bin/bash\n\
-set -e\n\
-\n\
-# Security: Fail if SECRET_KEY is not set or is the insecure default\n\
-if [ -z "$DJANGO_SECRET_KEY" ] || [ "$DJANGO_SECRET_KEY" = "django-insecure-change-me-in-production" ] || [ "$DJANGO_SECRET_KEY" = "django-insecure-standby-dashboard-dev-key" ]; then\n\
-    echo "ERROR: DJANGO_SECRET_KEY must be set to a secure value (50+ random characters)."\n\
-    echo "Generate one with: python -c \"import secrets; print(secrets.token_urlsafe(50))\""\n\
-    exit 1\n\
-fi\n\
-\n\
-# Security: Fail if superuser password is the default\n\
-if [ ! -z "$DJANGO_SUPERUSER_PASSWORD" ] && [ "$DJANGO_SUPERUSER_PASSWORD" = "admin123" ]; then\n\
-    echo "WARNING: Default superuser password detected. Set DJANGO_SUPERUSER_PASSWORD to a secure value."\n\
-fi\n\
-\n\
-# Run migrations (idempotent - safe to run on every start)\n\
-echo "Running database migrations..."\n\
-python manage.py migrate --noinput\n\
-\n\
-# Create superuser if environment variables provided and no users exist\n\
-if [ ! -z "$DJANGO_SUPERUSER_USERNAME" ] && [ ! -z "$DJANGO_SUPERUSER_PASSWORD" ]; then\n\
-    echo "Checking for existing superuser..."\n\
-    python -c "\n\
-import os\n\
-os.environ.setdefault(\"DJANGO_SETTINGS_MODULE\", \"standby_site.settings\")\n\
-import django\n\
-django.setup()\n\
-from django.contrib.auth import get_user_model\n\
-User = get_user_model()\n\
-username = os.getenv(\"DJANGO_SUPERUSER_USERNAME\")\n\
-if not User.objects.filter(username=username).exists():\n\
-    User.objects.create_superuser(\n\
-        username=username,\n\
-        email=os.getenv(\"DJANGO_SUPERUSER_EMAIL\", \"\"),\n\
-        password=os.getenv(\"DJANGO_SUPERUSER_PASSWORD\")\n\
-    )\n\
-    print(f\"Superuser {username} created.\")\n\
-else:\n\
-    print(f\"Superuser {username} already exists.\")\n\
-\"\n\
-fi\n\
-\n\
-echo "Starting server..."\n\
-exec "$@"\n' > /app/entrypoint.sh && chmod +x /app/entrypoint.sh && chown appuser:appgroup /app/entrypoint.sh
+# Copy entrypoint script
+COPY entrypoint.sh /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh && chown appuser:appgroup /app/entrypoint.sh
 
 # Switch to non-root user
 USER appuser:appgroup

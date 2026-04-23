@@ -64,7 +64,10 @@ def dashboard(request):
 
     if request.method == "POST":
         week_form = StandbyRotationWeekForm(request.POST, instance=week)
-        formset = StandbyRotationEntryFormSet(request.POST, instance=week, prefix="entries")
+        if week.pk:
+            formset = StandbyRotationEntryFormSet(request.POST, instance=week, prefix="entries")
+        else:
+            formset = StandbyRotationEntryFormSet(request.POST, prefix="entries")
         is_ajax = request.headers.get("x-requested-with") == "XMLHttpRequest"
         if week_form.is_valid() and formset.is_valid():
             week = week_form.save()
@@ -90,7 +93,10 @@ def dashboard(request):
             )
     else:
         week_form = StandbyRotationWeekForm(instance=week)
-        formset = StandbyRotationEntryFormSet(instance=week, prefix="entries")
+        if week.pk:
+            formset = StandbyRotationEntryFormSet(instance=week, prefix="entries")
+        else:
+            formset = StandbyRotationEntryFormSet(prefix="entries")
 
     context = {
         "week": week,

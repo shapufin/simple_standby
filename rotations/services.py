@@ -87,7 +87,7 @@ def get_dashboard_week():
 
 
 def serialize_week(week):
-    if week is None:
+    if week is None or not week.pk:
         return {
             "id": None,
             "title": "No active rotation yet",
